@@ -1,6 +1,3 @@
-Fun Facts Factory - Complete script.js
-Instructions: Open this file in Word, press Ctrl+A to select all text below the line, or copy only the JavaScript code block into your GitHub script.js file and commit changes.
-------------------------------------------------------------
 /* ==========================================================================
    FUN FACTS FACTORY - VANILLA JAVASCRIPT (script.js)
    ========================================================================== */
