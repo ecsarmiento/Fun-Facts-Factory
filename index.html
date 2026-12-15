@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fun Facts Factory 🏭</title>
+  <!-- Google Fonts for bold factory headings and clean readable body text -->
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <!-- Relative path for GitHub Pages compatibility -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Top Industrial Hazard Stripe -->
+  <div class="hazard-bar" aria-hidden="true"></div>
+
+  <header class="factory-header">
+    <div class="brand">
+      <span class="gear-icon" aria-hidden="true">⚙️</span>
+      <div>
+        <h1>Fun Facts Factory</h1>
+        <p class="tagline">Freshly manufactured knowledge, 100% brain-powered</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <!-- Sound Toggle -->
+      <button id="soundToggle" class="icon-btn" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+        🔊
+      </button>
+      <!-- Dark Mode Toggle -->
+      <button id="themeToggle" class="icon-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+        🌙
+      </button>
+      <!-- Saved Crate Button -->
+      <button id="openCrateBtn" class="crate-btn">
+        📦 Saved Crate <span id="crateCount" class="badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="factory-floor">
+    <!-- Mode Switcher: Factory Mode vs. Fact-or-Cap Mini-Game -->
+    <section class="mode-switcher" aria-label="App Mode">
+      <button id="factoryModeBtn" class="mode-tab active">🏭 Fact Generator</button>
+      <button id="gameModeBtn" class="mode-tab">🧢 Fact or Cap Game</button>
+    </section>
+
+    <!-- Category Filters (Visible in Generator Mode) -->
+    <section id="categoryBar" class="category-bar" aria-label="Fact Categories">
+      <button class="cat-btn active" data-category="All">All</button>
+      <button class="cat-btn" data-category="Science">🧪 Science</button>
+      <button class="cat-btn" data-category="Space">🚀 Space</button>
+      <button class="cat-btn" data-category="Animals">🦎 Animals</button>
+      <button class="cat-btn" data-category="History">🏛️ History</button>
+      <button class="cat-btn" data-category="Weird & Funny">🤪 Weird & Funny</button>
+    </section>
+
+    <!-- Game Scoreboard (Visible in Fact-or-Cap Game Mode) -->
+    <section id="gameScoreboard" class="scoreboard hidden">
+      <div class="score-pill">🔥 Streak: <strong id="streakCount">0</strong></div>
+      <div class="score-pill">🏆 Best: <strong id="bestStreakCount">0</strong></div>
+    </section>
+
+    <!-- Conveyor Belt & Fact Machine -->
+    <section class="machine-container">
+      <div class="machine-top-vents">
+        <span></span><span></span><span></span>
+      </div>
+
+      <!-- Conveyor Track -->
+      <div class="conveyor-stage">
+        <article id="factCard" class="fact-card">
+          <div class="card-header">
+            <span id="factCategoryBadge" class="category-tag">🏭 Ready</span>
+            <span id="factNumber" class="serial-num">#000</span>
+          </div>
+
+          <p id="factText" class="fact-text">
+            Pull the big yellow lever below to manufacture your first fresh fun fact!
+          </p>
+
+          <!-- Quiz Answer Feedback (Hidden until guessed in Game Mode) -->
+          <div id="quizFeedback" class="quiz-feedback hidden">
+            <strong id="quizResultTitle"></strong>
+            <p id="quizExplanation"></p>
+          </div>
+
+          <!-- Card Action Buttons (Generator Mode) -->
+          <div id="cardActions" class="card-actions">
+            <button id="favBtn" class="action-btn" title="Save to Crate">
+              🤍 Save
+            </button>
+            <button id="copyBtn" class="action-btn" title="Copy Fact">
+              📋 Copy
+            </button>
+            <button id="shareBtn" class="action-btn" title="Share Fact">
+              📤 Share
+            </button>
+          </div>
+
+          <!-- Quiz Guess Buttons (Game Mode) -->
+          <div id="quizActions" class="quiz-actions hidden">
+            <button id="guessFactBtn" class="guess-btn fact-choice">✅ FACT (True)</button>
+            <button id="guessCapBtn" class="guess-btn cap-choice">🧢 CAP (Fake)</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Animated Conveyor Belt Rollers -->
+      <div class="conveyor-belt" aria-hidden="true">
+        <div class="rollers">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Main Factory Lever / Produce Button -->
+      <div class="lever-panel">
+        <button id="produceBtn" class="produce-btn">
+          <span class="lever-emoji">🕹️</span>
+          <span id="produceBtnLabel">PRODUCE FACT</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Saved Crate Drawer / Modal -->
+  <div id="crateModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="crateTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="crateTitle">📦 Your Saved Fact Crate</h2>
+        <button id="closeCrateBtn" class="icon-btn" aria-label="Close Saved Crate">✖️</button>
+      </div>
+      <div id="savedList" class="saved-list">
+        <!-- Saved facts injected via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas for Celebrations -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Relative path for GitHub Pages compatibility -->
+  <script src="./script.js"></script>
+</body>
+</html>
