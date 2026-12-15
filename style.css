@@ -540,45 +540,50 @@ h1, h2, .produce-btn, .mode-tab, .guess-btn {
 .toast {
   position: fixed;
   bottom: 1.5rem;
-   left: 50%;
-transform: translateX(-50%) translateY(100px);
-background: #0f172a;
-color: #ffffff;
-padding: 0.75rem 1.25rem;
-border-radius: 999px;
-font-weight: 600;
-font-size: 0.9rem;
-opacity: 0;
-transition: all 0.3s ease;
-z-index: 200;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 200;
 }
+
 .toast.show {
-transform: translateX(-50%) translateY(0);
-opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
 }
+
 /* Confetti Overlay */
 #confettiCanvas {
-position: fixed;
-inset: 0;
-pointer-events: none;
-z-index: 150;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 150;
 }
+
 /* =========================================
-7. KEYFRAME ANIMATIONS & RESPONSIVENESS
-========================================= */
+   7. KEYFRAME ANIMATIONS & RESPONSIVENESS
+   ========================================= */
 @keyframes spinSlow {
-from { transform: rotate(0deg); }
-to { transform: rotate(360deg); }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
+
 @keyframes rollerPulse {
-0%, 100% { background: #94a3b8; }
-50% { background: #facc15; }
+  0%, 100% { background: #94a3b8; }
+  50% { background: #facc15; }
 }
+
 @media (max-width: 520px) {
-.fact-text {
-font-size: 1.12rem;
-}
-.brand h1 {
-font-size: 1.45rem;
-}
+  .fact-text {
+    font-size: 1.12rem;
+  }
+  .brand h1 {
+    font-size: 1.45rem;
+  }
 }
