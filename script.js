@@ -1,3 +1,6 @@
+Fun Facts Factory - Complete script.js
+Instructions: Open this file in Word, press Ctrl+A to select all text below the line, or copy only the JavaScript code block into your GitHub script.js file and commit changes.
+------------------------------------------------------------
 /* ==========================================================================
    FUN FACTS FACTORY - VANILLA JAVASCRIPT (script.js)
    ========================================================================== */
@@ -77,16 +80,15 @@ const CAP_STATEMENTS = [
 ];
 
 // 3. APP STATE & LOCALSTORAGE INITIALIZATION
-let currentMode = "factory"; // "factory" or "game"
+let currentMode = "factory";
 let selectedCategory = "All";
 let currentItem = null;
 let lastFactId = null;
 let soundEnabled = true;
 
-// Load persisted data from localStorage safely
-let savedFacts = JSON.parse(localStorage.getItem("fff_saved_facts")) || [];
+let savedFacts = JSON.parse(localStorage.getItem("fff_saved_facts") || "[]");
 let streak = 0;
-let bestStreak = Number(localStorage.getItem("fff_best_streak")) || 0;
+let bestStreak = Number(localStorage.getItem("fff_best_streak") || "0");
 
 // 4. DOM ELEMENT REFERENCES
 const factCard = document.getElementById("factCard");
@@ -97,7 +99,6 @@ const produceBtn = document.getElementById("produceBtn");
 const produceBtnLabel = document.getElementById("produceBtnLabel");
 const conveyorBelt = document.querySelector(".conveyor-belt");
 
-// Controls & Modals
 const soundToggle = document.getElementById("soundToggle");
 const themeToggle = document.getElementById("themeToggle");
 const openCrateBtn = document.getElementById("openCrateBtn");
@@ -106,7 +107,7 @@ const crateModal = document.getElementById("crateModal");
 const crateCount = document.getElementById("crateCount");
 const savedList = document.getElementById("savedList");
 const toast = document.getElementById("toast");
-// Mode & Category Elements
+
 const factoryModeBtn = document.getElementById("factoryModeBtn");
 const gameModeBtn = document.getElementById("gameModeBtn");
 const categoryBar = document.getElementById("categoryBar");
@@ -114,7 +115,7 @@ const catButtons = document.querySelectorAll(".cat-btn");
 const gameScoreboard = document.getElementById("gameScoreboard");
 const streakCountEl = document.getElementById("streakCount");
 const bestStreakCountEl = document.getElementById("bestStreakCount");
-// Card Action & Quiz Elements
+
 const cardActions = document.getElementById("cardActions");
 const favBtn = document.getElementById("favBtn");
 const copyBtn = document.getElementById("copyBtn");
@@ -125,326 +126,363 @@ const guessCapBtn = document.getElementById("guessCapBtn");
 const quizFeedback = document.getElementById("quizFeedback");
 const quizResultTitle = document.getElementById("quizResultTitle");
 const quizExplanation = document.getElementById("quizExplanation");
-// 5. WEB AUDIO API SYNTHESIZER (Zero external audio files needed!)
+
+// 5. WEB AUDIO API SYNTHESIZER
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
+
 function playSound(type) {
-if (!soundEnabled) return;
-if (!audioCtx) audioCtx = new AudioCtx();
-if (audioCtx.state === "suspended") audioCtx.resume();
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-const now = audioCtx.currentTime;
-if (type === "lever") {
-// Mechanical clunk + rising hum
-osc.type = "triangle";
-osc.frequency.setValueAtTime(140, now);
-osc.frequency.exponentialRampToValueAtTime(380, now + 0.18);
-gain.gain.setValueAtTime(0.2, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-osc.start(now);
-osc.stop(now + 0.2);
-} else if (type === "win") {
-// Cheerful two-note chime
-osc.type = "sine";
-osc.frequency.setValueAtTime(523.25, now); // C5
-osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
-gain.gain.setValueAtTime(0.2, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-osc.start(now);
-osc.stop(now + 0.3);
-} else if (type === "lose") {
-// Low buzzer
-osc.type = "sawtooth";
-osc.frequency.setValueAtTime(160, now);
-osc.frequency.linearRampToValueAtTime(110, now + 0.25);
-gain.gain.setValueAtTime(0.15, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
-osc.start(now);
-osc.stop(now + 0.28);
+  if (!soundEnabled || !AudioCtx) return;
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+
+  if (type === "lever") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(380, now + 0.18);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === "win") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.1);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } else if (type === "lose") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
 }
-}
+
 // 6. CORE FACTORY PRODUCTION LOGIC
 function getNextItem() {
-if (currentMode === "factory") {
-// Filter facts by selected category
-const pool = selectedCategory === "All"
-? TRUE_FACTS
-: TRUE_FACTS.filter(f => f.category === selectedCategory);
-// Avoid repeating the immediate last fact
-const filteredPool = pool.length > 1 ? pool.filter(f => f.id !== lastFactId) : pool;
-const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
-lastFactId = chosen.id;
-return { ...chosen, isFact: true };
-} else {
-// Game Mode: 50/50 chance of picking a True Fact or a Cap Statement
-const pickTrue = Math.random() < 0.5;
-const pool = pickTrue ? TRUE_FACTS : CAP_STATEMENTS;
-const filteredPool = pool.filter(item => item.id !== lastFactId);
-const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
-lastFactId = chosen.id;
-return {
-...chosen,
-isFact: pickTrue,
-explanation: chosen.explanation || "100% FACT! This statement is completely true."
-};
+  if (currentMode === "factory") {
+    const pool = selectedCategory === "All"
+      ? TRUE_FACTS
+      : TRUE_FACTS.filter(f => f.category === selectedCategory);
+
+    const filteredPool = pool.length > 1 ? pool.filter(f => f.id !== lastFactId) : pool;
+    const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+    lastFactId = chosen.id;
+    return { ...chosen, isFact: true };
+  } else {
+    const pickTrue = Math.random() < 0.5;
+    const pool = pickTrue ? TRUE_FACTS : CAP_STATEMENTS;
+    const filteredPool = pool.filter(item => item.id !== lastFactId);
+    const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+    lastFactId = chosen.id;
+    return {
+      ...chosen,
+      isFact: pickTrue,
+      explanation: chosen.explanation || "100% FACT! This statement is completely true."
+    };
+  }
 }
-}
+
 function produceNewCard() {
-playSound("lever");
-conveyorBelt.classList.add("running");
-// Step 1: Slide current card off the right edge of the conveyor
-factCard.classList.add("slide-out");
-setTimeout(() => {
-// Step 2: Update content while off-screen
-currentItem = getNextItem();
-renderCard(currentItem);
-// Step 3: Instantly position card on the left edge, then slide into center
-factCard.classList.remove("slide-out");
-factCard.classList.add("slide-in-start");
-// Force browser reflow so the transition triggers cleanly
-void factCard.offsetWidth;
-factCard.classList.remove("slide-in-start");
-conveyorBelt.classList.remove("running");
-}, 260);
+  playSound("lever");
+  conveyorBelt.classList.add("running");
+  factCard.classList.add("slide-out");
+
+  setTimeout(() => {
+    currentItem = getNextItem();
+    renderCard(currentItem);
+
+    factCard.classList.remove("slide-out");
+    factCard.classList.add("slide-in-start");
+    void factCard.offsetWidth;
+    factCard.classList.remove("slide-in-start");
+    conveyorBelt.classList.remove("running");
+  }, 260);
 }
+
 function renderCard(item) {
-factCategoryBadge.textContent = item.category;
-factNumber.textContent = #${String(item.id).padStart(3, "0")};
-factText.textContent = item.text;
-// Reset quiz feedback & buttons
-quizFeedback.classList.add("hidden");
-quizFeedback.classList.remove("correct", "wrong");
-guessFactBtn.disabled = false;
-guessCapBtn.disabled = false;
-updateSaveButtonState();
+  factCategoryBadge.textContent = item.category;
+  factNumber.textContent = `#${String(item.id).padStart(3, "0")}`;
+  factText.textContent = item.text;
+
+  quizFeedback.classList.add("hidden");
+  quizFeedback.classList.remove("correct", "wrong");
+  guessFactBtn.disabled = false;
+  guessCapBtn.disabled = false;
+
+  updateSaveButtonState();
 }
+
 // 7. FACT-OR-CAP MINI-GAME HANDLER
 function handleQuizGuess(userGuessedFact) {
-if (!currentItem) return;
-guessFactBtn.disabled = true;
-guessCapBtn.disabled = true;
-const isCorrect = userGuessedFact === currentItem.isFact;
-quizFeedback.classList.remove("hidden");
-if (isCorrect) {
-playSound("win");
-streak++;
-if (streak > bestStreak) {
-bestStreak = streak;
-localStorage.setItem("fff_best_streak", bestStreak);
+  if (!currentItem) return;
+
+  guessFactBtn.disabled = true;
+  guessCapBtn.disabled = true;
+
+  const isCorrect = userGuessedFact === currentItem.isFact;
+  quizFeedback.classList.remove("hidden");
+
+  if (isCorrect) {
+    playSound("win");
+    streak++;
+    if (streak > bestStreak) {
+      bestStreak = streak;
+      localStorage.setItem("fff_best_streak", bestStreak);
+    }
+    quizFeedback.classList.add("correct");
+    quizResultTitle.textContent = "🎉 Spot On!";
+    launchConfetti();
+  } else {
+    playSound("lose");
+    streak = 0;
+    quizFeedback.classList.add("wrong");
+    quizResultTitle.textContent = "❌ Busted!";
+  }
+
+  quizExplanation.textContent = currentItem.explanation;
+  streakCountEl.textContent = streak;
+  bestStreakCountEl.textContent = bestStreak;
 }
-quizFeedback.classList.add("correct");
-quizResultTitle.textContent = "🎉 Spot On!";
-launchConfetti();
-} else {
-playSound("lose");
-streak = 0;
-quizFeedback.classList.add("wrong");
-quizResultTitle.textContent = "❌ Busted!";
-}
-quizExplanation.textContent = currentItem.explanation;
-streakCountEl.textContent = streak;
-bestStreakCountEl.textContent = bestStreak;
-}
+
 // 8. FAVORITES / SAVED CRATE (LOCALSTORAGE)
 function updateCrateBadge() {
-crateCount.textContent = savedFacts.length;
+  crateCount.textContent = savedFacts.length;
 }
-function updateSaveButtonState() {
-if (!currentItem || !currentItem.isFact) {
-favBtn.classList.add("hidden");
-return;
-}
-favBtn.classList.remove("hidden");
-const isSaved = savedFacts.some(f => f.id === currentItem.id);
-favBtn.textContent = isSaved ? "❤️ Saved" : "🤍 Save";
-favBtn.classList.toggle("saved", isSaved);
-}
-function toggleSaveFact() {
-if (!currentItem || !currentItem.isFact) return;
-const existingIndex = savedFacts.findIndex(f => f.id === currentItem.id);
-if (existingIndex > -1) {
-savedFacts.splice(existingIndex, 1);
-showToast("Removed from Saved Crate");
-} else {
-savedFacts.unshift({
-id: currentItem.id,
-category: currentItem.category,
-text: currentItem.text
-});
-showToast("Saved to your Crate! 📦");
-}
-localStorage.setItem("fff_saved_facts", JSON.stringify(savedFacts));
-updateCrateBadge();
-updateSaveButtonState();
-}
-function renderSavedCrate() {
-savedList.innerHTML = "";
-if (savedFacts.length === 0) {
-savedList.innerHTML = <p style="color: var(--text-muted); text-align: center; padding: 1.5rem 0;">Your crate is empty! Save some fun facts while exploring.</p>;
-return;
-}
-savedFacts.forEach(fact => {
-const itemEl = document.createElement("div");
-itemEl.className = "saved-item";
-itemEl.innerHTML = `
 
-${fact.category}
-${fact.text}
-🗑️
-`;
-savedList.appendChild(itemEl);
-});
-// Attach delete listeners
-savedList.querySelectorAll(".remove-saved-btn").forEach(btn => {
-btn.addEventListener("click", () => {
-const idToRemove = Number(btn.dataset.id);
-savedFacts = savedFacts.filter(f => f.id !== idToRemove);
-localStorage.setItem("fff_saved_facts", JSON.stringify(savedFacts));
-updateCrateBadge();
-updateSaveButtonState();
-renderSavedCrate();
-});
-});
+function updateSaveButtonState() {
+  if (!currentItem || !currentItem.isFact) {
+    favBtn.classList.add("hidden");
+    return;
+  }
+  favBtn.classList.remove("hidden");
+  const isSaved = savedFacts.some(f => f.id === currentItem.id);
+  favBtn.textContent = isSaved ? "❤️ Saved" : "🤍 Save";
+  favBtn.classList.toggle("saved", isSaved);
 }
+
+function toggleSaveFact() {
+  if (!currentItem || !currentItem.isFact) return;
+
+  const existingIndex = savedFacts.findIndex(f => f.id === currentItem.id);
+  if (existingIndex > -1) {
+    savedFacts.splice(existingIndex, 1);
+    showToast("Removed from Saved Crate");
+  } else {
+    savedFacts.unshift({
+      id: currentItem.id,
+      category: currentItem.category,
+      text: currentItem.text
+    });
+    showToast("Saved to your Crate! 📦");
+  }
+
+  localStorage.setItem("fff_saved_facts", JSON.stringify(savedFacts));
+  updateCrateBadge();
+  updateSaveButtonState();
+}
+
+function renderSavedCrate() {
+  savedList.innerHTML = "";
+  if (savedFacts.length === 0) {
+    const emptyMsg = document.createElement("p");
+    emptyMsg.style.cssText = "color: var(--text-muted); text-align: center; padding: 1.5rem 0;";
+    emptyMsg.textContent = "Your crate is empty! Save some fun facts while exploring.";
+    savedList.appendChild(emptyMsg);
+    return;
+  }
+
+  savedFacts.forEach(fact => {
+    const itemEl = document.createElement("div");
+    itemEl.className = "saved-item";
+
+    const infoDiv = document.createElement("div");
+    const catSmall = document.createElement("small");
+    catSmall.style.cssText = "font-weight: 700; color: var(--blue-electric);";
+    catSmall.textContent = fact.category;
+
+    const textP = document.createElement("p");
+    textP.textContent = fact.text;
+
+    infoDiv.appendChild(catSmall);
+    infoDiv.appendChild(textP);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "remove-saved-btn";
+    delBtn.title = "Remove";
+    delBtn.textContent = "🗑️";
+    delBtn.addEventListener("click", () => {
+      savedFacts = savedFacts.filter(f => f.id !== fact.id);
+      localStorage.setItem("fff_saved_facts", JSON.stringify(savedFacts));
+      updateCrateBadge();
+      updateSaveButtonState();
+      renderSavedCrate();
+    });
+
+    itemEl.appendChild(infoDiv);
+    itemEl.appendChild(delBtn);
+    savedList.appendChild(itemEl);
+  });
+}
+
 // 9. COPY, SHARE & TOAST UTILITIES
 function showToast(message) {
-toast.textContent = message;
-toast.classList.add("show");
-clearTimeout(toast._timer);
-toast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
 }
+
 async function copyCurrentFact() {
-if (!currentItem) return;
-try {
-await navigator.clipboard.writeText(🏭 Fun Fact: ${currentItem.text});
-showToast("Fact copied to clipboard! 📋");
-} catch {
-showToast("Could not copy text.");
+  if (!currentItem) return;
+  try {
+    await navigator.clipboard.writeText(`🏭 Fun Fact: ${currentItem.text}`);
+    showToast("Fact copied to clipboard! 📋");
+  } catch {
+    showToast("Could not copy text.");
+  }
 }
-}
+
 async function shareCurrentFact() {
-if (!currentItem) return;
-const shareText = 🏭 Fun Facts Factory: ${currentItem.text};
-if (navigator.share) {
-try {
-await navigator.share({ title: "Fun Facts Factory", text: shareText });
-} catch {
-// User cancelled share sheet
+  if (!currentItem) return;
+  const shareText = `🏭 Fun Facts Factory: ${currentItem.text}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Fun Facts Factory", text: shareText });
+    } catch {
+      // User cancelled share
+    }
+  } else {
+    copyCurrentFact();
+  }
 }
-} else {
-copyCurrentFact();
-}
-}
+
 // 10. LIGHTWEIGHT CONFETTI BURST
 function launchConfetti() {
-const canvas = document.getElementById("confettiCanvas");
-const ctx = canvas.getContext("2d");
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-const colors = ["#facc15", "#2563eb", "#16a34a", "#ec4899", "#f97316"];
-const pieces = Array.from({ length: 45 }, () => ({
-x: canvas.width / 2,
-y: canvas.height / 2,
-vx: (Math.random() - 0.5) * 14,
-vy: (Math.random() - 0.7) * 14,
-size: Math.random() * 7 + 4,
-color: colors[Math.floor(Math.random() * colors.length)],
-life: 60
-}));
+  const canvas = document.getElementById("confettiCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
 
-function animate() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-let active = false;
-pieces.forEach(p => {
-if (p.life > 0) {
-active = true;
-p.x += p.vx;
-p.y += p.vy;
-p.vy += 0.45; // gravity
-p.life--;
-ctx.fillStyle = p.color;
-ctx.fillRect(p.x, p.y, p.size, p.size);
+  const colors = ["#facc15", "#2563eb", "#16a34a", "#ec4899", "#f97316"];
+  const pieces = Array.from({ length: 45 }, () => ({
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    vx: (Math.random() - 0.5) * 14,
+    vy: (Math.random() - 0.7) * 14,
+    size: Math.random() * 7 + 4,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 60
+  }));
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let active = false;
+    pieces.forEach(p => {
+      if (p.life > 0) {
+        active = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.45;
+        p.life--;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+    });
+    if (active) requestAnimationFrame(animate);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  animate();
 }
-});
-if (active) requestAnimationFrame(animate);
-else ctx.clearRect(0, 0, canvas.width, canvas.height);
-}
-animate();
-}
+
 // 11. EVENT LISTENERS
 produceBtn.addEventListener("click", produceNewCard);
-// Category filtering
+
 catButtons.forEach(btn => {
-btn.addEventListener("click", () => {
-catButtons.forEach(b => b.classList.remove("active"));
-btn.classList.add("active");
-selectedCategory = btn.dataset.category;
-produceNewCard();
+  btn.addEventListener("click", () => {
+    catButtons.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedCategory = btn.dataset.category;
+    produceNewCard();
+  });
 });
-});
-// Switch between Generator Mode and Fact-or-Cap Game Mode
+
 factoryModeBtn.addEventListener("click", () => {
-if (currentMode === "factory") return;
-currentMode = "factory";
-factoryModeBtn.classList.add("active");
-gameModeBtn.classList.remove("active");
-categoryBar.classList.remove("hidden");
-gameScoreboard.classList.add("hidden");
-cardActions.classList.remove("hidden");
-quizActions.classList.add("hidden");
-produceBtnLabel.textContent = "PRODUCE FACT";
-produceNewCard();
+  if (currentMode === "factory") return;
+  currentMode = "factory";
+  factoryModeBtn.classList.add("active");
+  gameModeBtn.classList.remove("active");
+  categoryBar.classList.remove("hidden");
+  gameScoreboard.classList.add("hidden");
+  cardActions.classList.remove("hidden");
+  quizActions.classList.add("hidden");
+  produceBtnLabel.textContent = "PRODUCE FACT";
+  produceNewCard();
 });
+
 gameModeBtn.addEventListener("click", () => {
-if (currentMode === "game") return;
-currentMode = "game";
-gameModeBtn.classList.add("active");
-factoryModeBtn.classList.remove("active");
-categoryBar.classList.add("hidden");
-gameScoreboard.classList.remove("hidden");
-cardActions.classList.add("hidden");
-quizActions.classList.remove("hidden");
-produceBtnLabel.textContent = "NEXT CHALLENGE";
-bestStreakCountEl.textContent = bestStreak;
-produceNewCard();
+  if (currentMode === "game") return;
+  currentMode = "game";
+  gameModeBtn.classList.add("active");
+  factoryModeBtn.classList.remove("active");
+  categoryBar.classList.add("hidden");
+  gameScoreboard.classList.remove("hidden");
+  cardActions.classList.add("hidden");
+  quizActions.classList.remove("hidden");
+  produceBtnLabel.textContent = "NEXT CHALLENGE";
+  bestStreakCountEl.textContent = bestStreak;
+  produceNewCard();
 });
-// Quiz buttons
+
 guessFactBtn.addEventListener("click", () => handleQuizGuess(true));
 guessCapBtn.addEventListener("click", () => handleQuizGuess(false));
-// Action buttons
+
 favBtn.addEventListener("click", toggleSaveFact);
 copyBtn.addEventListener("click", copyCurrentFact);
 shareBtn.addEventListener("click", shareCurrentFact);
-// Header toggles & Saved Crate modal
+
 soundToggle.addEventListener("click", () => {
-soundEnabled = !soundEnabled;
-soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
-showToast(soundEnabled ? "Sound effects ON" : "Sound effects MUTED");
+  soundEnabled = !soundEnabled;
+  soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
+  showToast(soundEnabled ? "Sound effects ON" : "Sound effects MUTED");
 });
+
 themeToggle.addEventListener("click", () => {
-document.body.classList.toggle("dark-mode");
-const isDark = document.body.classList.contains("dark-mode");
-themeToggle.textContent = isDark ? "☀️" : "🌙";
-localStorage.setItem("fff_dark_mode", isDark);
+  document.body.classList.toggle("dark-mode");
+  const isDark = document.body.classList.contains("dark-mode");
+  themeToggle.textContent = isDark ? "☀️" : "🌙";
+  localStorage.setItem("fff_dark_mode", isDark);
 });
+
 openCrateBtn.addEventListener("click", () => {
-renderSavedCrate();
-crateModal.classList.remove("hidden");
+  renderSavedCrate();
+  crateModal.classList.remove("hidden");
 });
+
 closeCrateBtn.addEventListener("click", () => crateModal.classList.add("hidden"));
 crateModal.addEventListener("click", e => {
-if (e.target === crateModal) crateModal.classList.add("hidden");
+  if (e.target === crateModal) crateModal.classList.add("hidden");
 });
+
 // 12. INITIALIZE ON PAGE LOAD
 (function init() {
-if (localStorage.getItem("fff_dark_mode") === "true") {
-document.body.classList.add("dark-mode");
-themeToggle.textContent = "☀️";
-}
-updateCrateBadge();
-bestStreakCountEl.textContent = bestStreak;
-produceNewCard();
+  if (localStorage.getItem("fff_dark_mode") === "true") {
+    document.body.classList.add("dark-mode");
+    themeToggle.textContent = "☀️";
+  }
+  updateCrateBadge();
+  bestStreakCountEl.textContent = bestStreak;
+  produceNewCard();
 })();
